@@ -173,7 +173,7 @@ function updateSegmentButtons(){segmentButtons.forEach(b=>{const active=b.datase
 segmentButtons.forEach(b=>b.addEventListener('click',()=>{segment=b.dataset.segment;updateSegmentButtons();fillAircraftOptions();}));
 aircraftSelect.addEventListener('change',()=>{const item=AIRCRAFT.find(a=>a.model===aircraftSelect.value);if(item){setLayoutOptions(item);setAircraft(item);}});
 [zoneMode,seatLayout,seatRows,seatProduct,finishSelect].forEach(c=>c.addEventListener('change',()=>{seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');updateSeatCount();buildCabin(false);}));
-finishButtons.forEach(b=>b.addEventListener('click',()=>{finishSelect.value=b.dataset.finish;finishButtons.forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});buildCabin();}));
+finishButtons.forEach(b=>b.addEventListener('click',()=>{finishSelect.value=b.dataset.finish;finishButtons.forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});buildCabin(false);}));
 finishSelect.addEventListener('change',()=>{finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});buildCabin(false);});
 seatLayout.addEventListener('change',updateSeatCount);seatRows.addEventListener('input',updateSeatCount);
 
