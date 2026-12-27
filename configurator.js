@@ -81,8 +81,8 @@ function addCabinShell(group,width,height,length,p){
     for(let i=0;i<count;i++){
       const z=-length*0.42+i*(length*0.84/Math.max(1,count-1));
       const frame=mat(p.trim,0.34,0.5),glass=new THREE.MeshStandardMaterial({color:0x31464d,roughness:0.2,metalness:0.25,emissive:0x14242a,emissiveIntensity:0.22});
-      addBox(group,0.09,0.45,0.72,side*(width/2-0.12),Math.min(height*0.7,wallY+0.49),z,frame);
-      addBox(group,0.045,0.35,0.59,side*(width/2-0.16),Math.min(height*0.7,wallY+0.49),z,glass);
+      addBox(group,0.09,wallY*0.62,0.72,side*(width/2-0.12),wallY*0.56,z,frame);
+      addBox(group,0.045,wallY*0.48,0.59,side*(width/2-0.16),wallY*0.56,z,glass);
     }
     const binW=Math.min(0.55,width*0.19);addBox(group,binW,0.33,length*0.89,side*(width/2-binW/2-0.06),height*0.68,0,panel);
     addBox(group,0.035,0.025,length*0.86,side*(width/2-binW-0.07),height*0.49,0,trim);
@@ -128,7 +128,14 @@ function buildCabin(resetCameraAfter=true){
   else if(mode==='hybrid'){addLoungeZone(cabinGroup,config,p,-length*0.25,0.86);addSeatRows(cabinGroup,{...config,rows:Math.max(2,Math.round(config.rows*0.64))},p,0.02,0.39);}
   else if(mode==='lounge'){addLoungeZone(cabinGroup,config,p,-length*0.22,1);addLoungeZone(cabinGroup,config,p,length*0.24,0.78);addBox(cabinGroup,width*0.5,0.05,0.06,0,0.8,0,mat(p.trim,0.42,0.3));}
   else if(mode==='residence')addResidenceZone(cabinGroup,config,p);
-  const cabinet=mat(p.panel,0.48),galleyW=Math.min(width*0.48,1.8);addBox(cabinGroup,galleyW,0.8,0.68,0,height*0.43,-length*0.43,cabinet);addBox(cabinGroup,galleyW*0.6,0.025,0.035,0,height*0.49,-length*0.43+0.36,mat(p.trim,0.28,0.58));
+  const cabinet=mat(p.panel,0.48),galleyW=Math.min(width*0.48,1.8);
+  if($('moduleGalley').checked){addBox(cabinGroup,galleyW,0.8,0.68,0,height*0.43,-length*0.43,cabinet);addBox(cabinGroup,galleyW*0.6,0.025,0.035,0,height*0.49,-length*0.43+0.36,mat(p.trim,0.28,0.58));}
+  if($('moduleDining').checked){createTable(cabinGroup,0,length*0.12,Math.min(width*0.58,2.2),Math.min(1.05,length*0.11),p);}
+  if($('modulePartition').checked){
+    const partitionMat=new THREE.MeshStandardMaterial({color:p.trim,roughness:0.4,metalness:0.22,transparent:true,opacity:0.48});
+    addBox(cabinGroup,width*0.74,Math.min(1.65,height*0.82),0.055,0,Math.min(0.92,height*0.48),length*0.27,partitionMat);
+    addBox(cabinGroup,width*0.76,0.035,0.08,0,Math.min(1.78,height*0.9),length*0.27,mat(p.trim,0.32,0.4));
+  }
   scene.add(cabinGroup);$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();if(resetCameraAfter)resetCamera();
 }
 function modeLabel(mode){return({airline:'PASSENGER CABIN',hybrid:'HYBRID / LOUNGE + SEATS',lounge:'EXECUTIVE LOUNGE',residence:'PRIVATE RESIDENCE'})[mode]||'CABIN CONCEPT';}
@@ -175,10 +182,12 @@ aircraftSelect.addEventListener('change',()=>{const item=AIRCRAFT.find(a=>a.mode
 [zoneMode,seatLayout,seatRows,seatProduct,finishSelect].forEach(c=>c.addEventListener('change',()=>{seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');updateSeatCount();buildCabin(false);}));
 finishButtons.forEach(b=>b.addEventListener('click',()=>{finishSelect.value=b.dataset.finish;finishButtons.forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});buildCabin(false);}));
 finishSelect.addEventListener('change',()=>{finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});buildCabin(false);});
-seatLayout.addEventListener('change',updateSeatCount);seatRows.addEventListener('input',updateSeatCount);
+seatLayout.addEventListener('change',updateSeatCount);
+seatRows.addEventListener('input',()=>{updateSeatCount();buildCabin(false);});
+['moduleGalley','moduleDining','modulePartition'].forEach(id=>$(id).addEventListener('change',()=>buildCabin(false)));
 
 function getConfiguration(){
-  return{schemaVersion:1,aircraft:aircraft.model,manufacturer:aircraft.manufacturer,segment:aircraft.segment,cabinConcept:zoneMode.value,seatArrangement:seatLayout.value,seatRows:Number(seatRows.value),seatingStyle:seatProduct.value,finish:finishSelect.value,conceptSeatCount:zoneMode.value==='lounge'||zoneMode.value==='residence'?null:Number($('seatCount').textContent),savedAt:new Date().toISOString(),note:'3D model is a proportional concept visualization. Not an engineering, certification, or aircraft modification plan.'};
+  return{schemaVersion:1,aircraft:aircraft.model,manufacturer:aircraft.manufacturer,segment:aircraft.segment,cabinConcept:zoneMode.value,seatArrangement:seatLayout.value,seatRows:Number(seatRows.value),seatingStyle:seatProduct.value,finish:finishSelect.value,modules:{galley:$('moduleGalley').checked,dining:$('moduleDining').checked,partition:$('modulePartition').checked},conceptSeatCount:zoneMode.value==='lounge'||zoneMode.value==='residence'?null:Number($('seatCount').textContent),savedAt:new Date().toISOString(),note:'3D model is a proportional concept visualization. Not an engineering, certification, or aircraft modification plan.'};
 }
 function setStatus(message){$('actionStatus').textContent=message;}
 $('saveConfig').addEventListener('click',()=>{try{localStorage.setItem('aurelleCabinConfig',JSON.stringify(getConfiguration()));setStatus('현재 구성을 이 브라우저에 저장했습니다.');}catch(e){setStatus('브라우저 저장을 완료하지 못했습니다.');}});
@@ -188,6 +197,7 @@ $('loadConfig').addEventListener('click',()=>{
     const c=JSON.parse(raw),item=AIRCRAFT.find(a=>a.model===c.aircraft);if(!item){setStatus('저장된 기종을 찾을 수 없습니다.');return;}
     segment=item.segment;updateSegmentButtons();fillAircraftOptions();aircraftSelect.value=item.model;setLayoutOptions(item);
     if(c.seatArrangement)seatLayout.value=c.seatArrangement;if(c.cabinConcept)zoneMode.value=c.cabinConcept;if(c.seatRows)seatRows.value=String(Math.min(Number(seatRows.max),Math.max(Number(seatRows.min),c.seatRows)));if(c.seatingStyle)seatProduct.value=c.seatingStyle;if(c.finish)finishSelect.value=c.finish;
+    if(c.modules){$('moduleGalley').checked=c.modules.galley!==false;$('moduleDining').checked=!!c.modules.dining;$('modulePartition').checked=!!c.modules.partition;}
     finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');setAircraft(item);updateSeatCount();buildCabin();setStatus('저장된 구성을 불러왔습니다.');
   }catch(e){setStatus('저장된 구성을 읽지 못했습니다.');}
