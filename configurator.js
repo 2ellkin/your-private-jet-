@@ -150,10 +150,12 @@ function fillAircraftOptions(){
 }
 function setLayoutOptions(item){
   let layouts;
-  if(item.segment==='widebody'){layouts=[['2-4-2','2 + 4 + 2'],['3-3-3','3 + 3 + 3'],['3-4-3','3 + 4 + 3']];seatLayout.value=item.model.includes('777')?'3-4-3':item.model.startsWith('A330')?'2-4-2':'3-3-3';}
-  else if(item.segment==='regional'){layouts=[['2-2','2 + 2'],['1-2','1 + 2']];seatLayout.value='2-2';}
-  else{layouts=[['1-1','Club 1 + 1'],['1-2','1 + 2']];seatLayout.value='1-1';}
+  let preferred;
+  if(item.segment==='widebody'){layouts=[['2-4-2','2 + 4 + 2'],['3-3-3','3 + 3 + 3'],['3-4-3','3 + 4 + 3']];preferred=item.model.includes('777')?'3-4-3':item.model.startsWith('A330')?'2-4-2':'3-3-3';}
+  else if(item.segment==='regional'){layouts=[['2-2','2 + 2'],['1-2','1 + 2']];preferred='2-2';}
+  else{layouts=[['1-1','Club 1 + 1'],['1-2','1 + 2']];preferred='1-1';}
   seatLayout.innerHTML=layouts.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
+  seatLayout.value=preferred;
   const max=item.segment==='widebody'?18:item.segment==='regional'?14:10,def=item.segment==='widebody'?10:item.segment==='regional'?8:6;seatRows.max=String(max);seatRows.value=String(Math.min(def,max));$('layoutHint').textContent=seatLayout.options[seatLayout.selectedIndex]?.textContent||'';
 }
 function setAircraft(item){
