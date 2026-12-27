@@ -73,7 +73,7 @@ function addCabinShell(group,width,height,length,p){
   const wallY=Math.min(0.72,height*0.43),floor=mat(p.floor,0.68),carpet=mat(p.carpet,0.94),wall=mat(p.wall,0.8),panel=mat(p.panel,0.46),trim=mat(p.trim,0.34,0.52);
   const ceiling=new THREE.MeshStandardMaterial({color:p.wall,roughness:0.9,side:THREE.DoubleSide});
   addBox(group,width,0.16,length,0,-0.08,0,floor);addBox(group,width*0.56,0.025,length*0.91,0,0.012,0,carpet);
-  const roof=makeArch(width,wallY,height,length,ceiling);roof.receiveShadow=true;group.add(roof);
+  const roof=makeArch(width,wallY,height,length,ceiling);roof.name='cabin-ceiling';roof.receiveShadow=true;group.add(roof);
   for(const side of [-1,1]){
     addBox(group,0.11,wallY+0.05,length,side*(width/2-0.025),wallY/2-0.04,0,wall);
     addBox(group,0.12,0.12,length,side*(width/2-0.05),wallY-0.06,0,panel);addBox(group,0.09,0.055,length,side*(width/2-0.1),wallY+0.025,0,trim);
@@ -176,7 +176,8 @@ function applyViewMode(){
    $('cameraModeLabel').textContent='EXTERIOR VIEW';
  }else{
    if(exteriorGroup)exteriorGroup.visible=false;cabinGroup.visible=true;furnitureGroup.visible=true;
-   if(cameraView==='plan'){camera.position.set(0,length*1.12,.01);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.49;$('cameraModeLabel').textContent='PLAN VIEW';}
+   const ceiling=cabinGroup.getObjectByName('cabin-ceiling');if(ceiling)ceiling.visible=cameraView!=='plan';
+   if(cameraView==='plan'){camera.position.set(0,length*1.25,.01);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.49;$('cameraModeLabel').textContent='PLAN VIEW';}
    else{camera.position.set(.12,height*.82,length*.47);controls.target.set(0,height*.48,-length*.03);controls.maxPolarAngle=Math.PI*.88;$('cameraModeLabel').textContent='INTERIOR VIEW';}
  }
  controls.update();
