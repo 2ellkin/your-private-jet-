@@ -136,7 +136,7 @@ function buildCabin(resetCameraAfter=true){
     addBox(cabinGroup,width*0.74,Math.min(1.65,height*0.82),0.055,0,Math.min(0.92,height*0.48),length*0.27,partitionMat);
     addBox(cabinGroup,width*0.76,0.035,0.08,0,Math.min(1.78,height*0.9),length*0.27,mat(p.trim,0.32,0.4));
   }
-  scene.add(cabinGroup);scene.add(furnitureGroup);if(typeof restoreFurniture==='function')restoreFurniture();$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();if(resetCameraAfter)resetCamera();if(typeof applyViewMode==='function')applyViewMode();
+  scene.add(cabinGroup);scene.add(furnitureGroup);if(typeof restoreFurniture==='function')restoreFurniture(preservedFurniture);$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();if(resetCameraAfter)resetCamera();if(typeof applyViewMode==='function')applyViewMode();
 }
 function modeLabel(mode){return({airline:'PASSENGER CABIN',hybrid:'HYBRID / LOUNGE + SEATS',lounge:'EXECUTIVE LOUNGE',residence:'PRIVATE RESIDENCE'})[mode]||'CABIN CONCEPT';}
 function cabinDimensions(){return{width:aircraft.cabinWidth,length:Math.max(5.4,Math.min(25.5,aircraft.length*0.39)),height:Math.max(1.55,Math.min(2.65,aircraft.cabinWidth*0.43))};}
@@ -222,6 +222,7 @@ seatRows.addEventListener('input',()=>{updateSeatCount();buildCabin(false);});
 ['moduleGalley','moduleDining','modulePartition'].forEach(id=>$(id).addEventListener('change',()=>buildCabin(false)));
 
 function addFurnitureObject(type,position={x:0,y:0,z:0},rotation=0){
+ if(cameraView!=='interior'){cameraView='interior';applyViewMode();}
  const d=cabinDimensions(),p=PALETTES[finishSelect.value]||PALETTES.ivory,g=new THREE.Group();g.userData={furniture:true,type};
  const leather=mat(parseInt($('leatherColor').value.slice(1),16),.78),wood=mat(0x8b7254,.34,.22),metal=mat(0x77766f,.3,.72),w=Math.min(d.width*.42,1.55);
  if(type==='sofa'||type==='armchair'){
@@ -266,7 +267,7 @@ function setupMaterialControls(){
  ['leatherColor','floorColor','wallColor','lightColor','lightIntensity'].forEach(id=>$(id).addEventListener('input',apply));
 }
 function furnitureSnapshot(){return furnitureGroup.children.map(g=>({type:g.userData.type,position:{x:g.position.x,y:g.position.y,z:g.position.z},rotation:g.rotation.y}));}
-function restoreFurniture(items=[]){if(!furnitureGroup)return;furnitureGroup.clear();selectedFurniture=null;items.forEach(x=>addFurnitureObject(x.type,x.position,x.rotation));selectFurniture(null);}
+function restoreFurniture(items=[]){if(!furnitureGroup)return;furnitureGroup.children.slice().forEach(o=>{furnitureGroup.remove(o);disposeGroup(o);});selectedFurniture=null;items.forEach(x=>addFurnitureObject(x.type,x.position,x.rotation));selectFurniture(null);}
 $('addFurniture').addEventListener('click',()=>addFurnitureObject($('furnitureType').value));
 $('rotateFurniture').addEventListener('click',()=>{if(selectedFurniture)selectedFurniture.rotation.y+=Math.PI/12;});
 $('duplicateFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;const s=selectedFurniture;addFurnitureObject(s.userData.type,{x:s.position.x+.35,y:s.position.y,z:s.position.z+.35},s.rotation.y);});
@@ -283,7 +284,7 @@ $('loadConfig').addEventListener('click',()=>{
     const c=JSON.parse(raw),item=AIRCRAFT.find(a=>a.model===c.aircraft);if(!item){setStatus('저장된 기종을 찾을 수 없습니다.');return;}
     segment=item.segment;updateSegmentButtons();fillAircraftOptions();aircraftSelect.value=item.model;setLayoutOptions(item);
     if(c.seatArrangement)seatLayout.value=c.seatArrangement;if(c.cabinConcept)zoneMode.value=c.cabinConcept;if(c.seatRows)seatRows.value=String(Math.min(Number(seatRows.max),Math.max(Number(seatRows.min),c.seatRows)));if(c.seatingStyle)seatProduct.value=c.seatingStyle;if(c.finish)finishSelect.value=c.finish;
-    if(c.modules){$('moduleGalley').checked=c.modules.galley!==false;$('moduleDining').checked=!!c.modules.dining;$('modulePartition').checked=!!c.modules.partition;}if(c.materials){$('leatherColor').value=c.materials.leather||'#cbbda9';$('floorColor').value=c.materials.floor||'#81766a';$('wallColor').value=c.materials.wall||'#d4cec2';$('lightColor').value=c.materials.light||'#ffe8c5';$('lightIntensity').value=c.materials.intensity||1.1;}if(c.furniture)restoreFurniture(c.furniture);cameraView=c.cameraView||'interior';renderStyle=c.renderStyle||'render';
+    if(c.modules){$('moduleGalley').checked=c.modules.galley!==false;$('moduleDining').checked=!!c.modules.dining;$('modulePartition').checked=!!c.modules.partition;}if(c.materials){$('leatherColor').value=c.materials.leather||'#cbbda9';$('floorColor').value=c.materials.floor||'#81766a';$('wallColor').value=c.materials.wall||'#d4cec2';$('lightColor').value=c.materials.light||'#ffe8c5';$('lightIntensity').value=c.materials.intensity||1.1;}if(c.furniture)restoreFurniture(c.furniture);cameraView=c.cameraView||'interior';renderStyle=c.renderStyle||'render';['leatherColor','floorColor','wallColor','lightColor','lightIntensity'].forEach(id=>$(id).dispatchEvent(new Event('input')));
     finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');setAircraft(item);updateSeatCount();buildCabin();setStatus('저장된 구성을 불러왔습니다.');
   }catch(e){setStatus('저장된 구성을 읽지 못했습니다.');}
