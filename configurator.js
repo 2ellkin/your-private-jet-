@@ -115,7 +115,7 @@ function addResidenceZone(group,config,p){
   addBox(group,bedW*0.34,0.12,0.45,-bedW*0.27,0.57,z-bedL*0.27,pillow);addBox(group,bedW*0.34,0.12,0.45,bedW*0.27,0.57,z-bedL*0.27,pillow);
   addBox(group,bedW,0.16,0.14,0,0.5,z-bedL/2+0.08,base);createSofa(group,0,config.length*0.3,Math.min(config.width*0.62,2.2),Math.min(config.length*0.13,1.55),p);createTable(group,0,-config.length*0.34,Math.min(config.width*0.42,1.1),0.65,p);
 }
-function buildCabin(){
+function buildCabin(resetCameraAfter=true){
   if(renderFailed||!scene||!aircraft)return;
   if(cabinGroup){scene.remove(cabinGroup);disposeGroup(cabinGroup);}
   const p=PALETTES[finishSelect.value]||PALETTES.ivory,width=aircraft.cabinWidth;
@@ -129,7 +129,7 @@ function buildCabin(){
   else if(mode==='lounge'){addLoungeZone(cabinGroup,config,p,-length*0.22,1);addLoungeZone(cabinGroup,config,p,length*0.24,0.78);addBox(cabinGroup,width*0.5,0.05,0.06,0,0.8,0,mat(p.trim,0.42,0.3));}
   else if(mode==='residence')addResidenceZone(cabinGroup,config,p);
   const cabinet=mat(p.panel,0.48),galleyW=Math.min(width*0.48,1.8);addBox(cabinGroup,galleyW,0.8,0.68,0,height*0.43,-length*0.43,cabinet);addBox(cabinGroup,galleyW*0.6,0.025,0.035,0,height*0.49,-length*0.43+0.36,mat(p.trim,0.28,0.58));
-  scene.add(cabinGroup);$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();resetCamera();
+  scene.add(cabinGroup);$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();if(resetCameraAfter)resetCamera();
 }
 function modeLabel(mode){return({airline:'PASSENGER CABIN',hybrid:'HYBRID / LOUNGE + SEATS',lounge:'EXECUTIVE LOUNGE',residence:'PRIVATE RESIDENCE'})[mode]||'CABIN CONCEPT';}
 function resetCamera(){
@@ -172,9 +172,9 @@ function updateSeatCount(){
 function updateSegmentButtons(){segmentButtons.forEach(b=>{const active=b.dataset.segment===segment;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});}
 segmentButtons.forEach(b=>b.addEventListener('click',()=>{segment=b.dataset.segment;updateSegmentButtons();fillAircraftOptions();}));
 aircraftSelect.addEventListener('change',()=>{const item=AIRCRAFT.find(a=>a.model===aircraftSelect.value);if(item){setLayoutOptions(item);setAircraft(item);}});
-[zoneMode,seatLayout,seatRows,seatProduct,finishSelect].forEach(c=>c.addEventListener('change',()=>{seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');updateSeatCount();buildCabin();}));
+[zoneMode,seatLayout,seatRows,seatProduct,finishSelect].forEach(c=>c.addEventListener('change',()=>{seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');updateSeatCount();buildCabin(false);}));
 finishButtons.forEach(b=>b.addEventListener('click',()=>{finishSelect.value=b.dataset.finish;finishButtons.forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});buildCabin();}));
-finishSelect.addEventListener('change',()=>{finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});buildCabin();});
+finishSelect.addEventListener('change',()=>{finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});buildCabin(false);});
 seatLayout.addEventListener('change',updateSeatCount);seatRows.addEventListener('input',updateSeatCount);
 
 function getConfiguration(){
