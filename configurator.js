@@ -21,7 +21,7 @@ const PALETTES = {
   champagne:{seat:0xc7b69b,seatDark:0x9c8769,wall:0xe0d6c5,panel:0x9a8467,floor:0x716454,carpet:0xaaa08e,trim:0xc7a36f,light:0xffe7bf},
   ocean:{seat:0x3d5867,seatDark:0x293e4a,wall:0xc0c3bb,panel:0x59625f,floor:0x39454a,carpet:0x4b5b61,trim:0xa99a7d,light:0xd4eaff}
 };
-let segment='widebody', aircraft=AIRCRAFT[0], cabinGroup=null, renderer, scene, camera, controls, renderFailed=false;
+let segment='widebody', aircraft=AIRCRAFT[0], cabinGroup=null, furnitureGroup=null, exteriorGroup=null, renderer, scene, camera, controls, renderFailed=false, selectedFurniture=null, draggingFurniture=false, dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0), raycaster=new THREE.Raycaster(), pointerNdc=new THREE.Vector2(), cabinLight=null, renderStyle='render', cameraView='interior';
 
 function initRenderer(){
   try{
@@ -33,11 +33,11 @@ function initRenderer(){
     scene.add(new THREE.HemisphereLight(0xe8e5db,0x343b36,2.05));
     const key=new THREE.DirectionalLight(0xffe8c7,2.7);key.position.set(-4,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
     const fill=new THREE.DirectionalLight(0xc9d8ea,1.15);fill.position.set(5,5,-12);scene.add(fill);
-    const bounce=new THREE.PointLight(0xffd9a8,16,28,2);bounce.position.set(0,2.4,0);scene.add(bounce);
+    cabinLight=new THREE.PointLight(0xffd9a8,16,28,2);cabinLight.position.set(0,2.4,0);scene.add(cabinLight);
     resizeRenderer();window.addEventListener('resize',resizeRenderer);
     $('toggleRotate').addEventListener('click',()=>{controls.autoRotate=!controls.autoRotate;$('toggleRotate').classList.toggle('active',controls.autoRotate);});
     $('resetView').addEventListener('click',resetCamera);$('toggleView').addEventListener('click',toggleCameraView);
-    animate();loading.classList.add('hidden');
+    animate();loading.classList.add('hidden');setupFurniturePointer();setupViewModes();setupMaterialControls();
   }catch(error){renderFailed=true;loading.innerHTML='<strong>3D PREVIEW UNAVAILABLE</strong><span>WebGL을 지원하는 브라우저에서 다시 시도해 주세요.</span>';console.error(error);}
 }
 function resizeRenderer(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -117,7 +117,7 @@ function addResidenceZone(group,config,p){
 }
 function buildCabin(resetCameraAfter=true){
   if(renderFailed||!scene||!aircraft)return;
-  if(cabinGroup){scene.remove(cabinGroup);disposeGroup(cabinGroup);}
+  if(cabinGroup){scene.remove(cabinGroup);disposeGroup(cabinGroup);}if(furnitureGroup){scene.remove(furnitureGroup);disposeGroup(furnitureGroup);}if(exteriorGroup){scene.remove(exteriorGroup);disposeGroup(exteriorGroup);}furnitureGroup=new THREE.Group();
   const p=PALETTES[finishSelect.value]||PALETTES.ivory,width=aircraft.cabinWidth;
   // Interior length and height are absent from the workbook: these are explicitly illustrative ratios.
   const length=Math.max(5.4,Math.min(25.5,aircraft.length*0.39)),height=Math.max(1.55,Math.min(2.65,width*0.43));
@@ -136,19 +136,54 @@ function buildCabin(resetCameraAfter=true){
     addBox(cabinGroup,width*0.74,Math.min(1.65,height*0.82),0.055,0,Math.min(0.92,height*0.48),length*0.27,partitionMat);
     addBox(cabinGroup,width*0.76,0.035,0.08,0,Math.min(1.78,height*0.9),length*0.27,mat(p.trim,0.32,0.4));
   }
-  scene.add(cabinGroup);$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();if(resetCameraAfter)resetCamera();
+  scene.add(cabinGroup);scene.add(furnitureGroup);if(typeof restoreFurniture==='function')restoreFurniture();$('renderSize').textContent='CABIN WIDTH '+width.toFixed(2)+' M*';$('viewAircraft').textContent=aircraft.model;$('viewCabinType').textContent=modeLabel(mode);updateSeatCount();if(resetCameraAfter)resetCamera();if(typeof applyViewMode==='function')applyViewMode();
 }
 function modeLabel(mode){return({airline:'PASSENGER CABIN',hybrid:'HYBRID / LOUNGE + SEATS',lounge:'EXECUTIVE LOUNGE',residence:'PRIVATE RESIDENCE'})[mode]||'CABIN CONCEPT';}
+function cabinDimensions(){return{width:aircraft.cabinWidth,length:Math.max(5.4,Math.min(25.5,aircraft.length*0.39)),height:Math.max(1.55,Math.min(2.65,aircraft.cabinWidth*0.43))};}
+function createExterior(){
+  if(exteriorGroup){scene.remove(exteriorGroup);disposeGroup(exteriorGroup);}
+  const d=cabinDimensions(),L=aircraft.length,W=aircraft.wingspan;
+  exteriorGroup=new THREE.Group();
+  const fuselage=new THREE.Mesh(new THREE.CapsuleGeometry(Math.max(.65,d.width*.22),Math.max(3,L*.72),8,20),mat(0xbfc5c2,.3,.6));
+  fuselage.rotation.x=Math.PI/2;fuselage.scale.set(1,1,1.04);exteriorGroup.add(fuselage);
+  const wingShape=new THREE.Shape();wingShape.moveTo(-W*.5,-L*.04);wingShape.lineTo(W*.5,-L*.04);wingShape.lineTo(W*.29,L*.09);wingShape.lineTo(-W*.29,L*.09);wingShape.closePath();
+  const wing=new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape,{depth:.16,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.04,bevelThickness:.04}),mat(0x929c99,.38,.55));wing.rotation.x=Math.PI/2;wing.position.z=L*.02;exteriorGroup.add(wing);
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(W*.22,.13,L*.13),mat(0x8c9693,.35,.5));tail.position.set(0,1.0,-L*.42);exteriorGroup.add(tail);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.15,2.2,L*.12),mat(0x87918e,.35,.5));fin.position.set(0,1.1,-L*.43);exteriorGroup.add(fin);
+  const engineMat=mat(0x65716f,.28,.68);for(const side of [-1,1]){const engine=new THREE.Mesh(new THREE.CylinderGeometry(.5,.62,Math.max(2,L*.07),20),engineMat);engine.rotation.x=Math.PI/2;engine.position.set(side*W*.19,.0,L*.08);exteriorGroup.add(engine);}
+  scene.add(exteriorGroup);
+}
 function resetCamera(){
   if(!camera||!controls||!aircraft)return;
-  const width=aircraft.cabinWidth,length=Math.max(5.4,Math.min(25.5,aircraft.length*0.39)),height=Math.max(1.55,Math.min(2.65,width*0.43));
+  const {width,length,height}=cabinDimensions();
+  cabinGroup.visible=true;if(exteriorGroup)exteriorGroup.visible=false;
   camera.position.set(0.12,height*0.82,length*0.47);controls.target.set(0,height*0.48,-length*0.03);controls.minDistance=Math.max(1.3,width*0.48);controls.maxDistance=Math.max(18,length*1.85);controls.maxPolarAngle=Math.PI*0.88;controls.update();$('cameraModeLabel').textContent='INTERIOR VIEW';
 }
-function toggleCameraView(){
-  if(!camera||!controls||!aircraft)return;
-  const width=aircraft.cabinWidth,length=Math.max(5.4,Math.min(25.5,aircraft.length*0.39)),height=Math.max(1.55,Math.min(2.65,width*0.43));
-  if($('cameraModeLabel').textContent==='OVERHEAD VIEW'){resetCamera();return;}
-  camera.position.set(0,height+length*0.8,0.02);controls.target.set(0,0,length*0.02);controls.maxPolarAngle=Math.PI*0.49;controls.update();$('cameraModeLabel').textContent='OVERHEAD VIEW';
+function toggleCameraView(){cameraView=cameraView==='plan'?'interior':'plan';applyViewMode();}
+function setupViewModes(){
+ document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>{cameraView=b.dataset.view;applyViewMode();}));
+ document.querySelectorAll('.style-btn').forEach(b=>b.addEventListener('click',()=>{renderStyle=b.dataset.style;applyViewMode();}));
+}
+function applyViewMode(){
+ if(!camera||!controls||!aircraft)return;
+ const {width,length,height}=cabinDimensions();
+ document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===cameraView));
+ document.querySelectorAll('.style-btn').forEach(b=>b.classList.toggle('active',b.dataset.style===renderStyle));
+ if(cameraView==='exterior'){
+   createExterior();cabinGroup.visible=false;furnitureGroup.visible=false;exteriorGroup.visible=true;
+   camera.position.set(aircraft.wingspan*.9,aircraft.length*.58,aircraft.length*.75);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.48;
+   $('cameraModeLabel').textContent='EXTERIOR VIEW';
+ }else{
+   if(exteriorGroup)exteriorGroup.visible=false;cabinGroup.visible=true;furnitureGroup.visible=true;
+   if(cameraView==='plan'){camera.position.set(0,length*1.12,.01);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.49;$('cameraModeLabel').textContent='PLAN VIEW';}
+   else{camera.position.set(.12,height*.82,length*.47);controls.target.set(0,height*.48,-length*.03);controls.maxPolarAngle=Math.PI*.88;$('cameraModeLabel').textContent='INTERIOR VIEW';}
+ }
+ controls.update();
+ viewport.classList.toggle('blueprint-mode',renderStyle==='blueprint');
+ scene.background=new THREE.Color(renderStyle==='blueprint'?0x082a43:0x1b211e);
+ scene.fog.color.set(renderStyle==='blueprint'?0x082a43:0x1b211e);
+ if(scene.overrideMaterial)scene.overrideMaterial.dispose();
+ scene.overrideMaterial=renderStyle==='blueprint'?new THREE.MeshBasicMaterial({color:0x8bdcff,wireframe:true}):null;
 }
 function fillAircraftOptions(){
   const models=AIRCRAFT.filter(item=>item.segment===segment);
@@ -186,8 +221,59 @@ seatLayout.addEventListener('change',updateSeatCount);
 seatRows.addEventListener('input',()=>{updateSeatCount();buildCabin(false);});
 ['moduleGalley','moduleDining','modulePartition'].forEach(id=>$(id).addEventListener('change',()=>buildCabin(false)));
 
+function addFurnitureObject(type,position={x:0,y:0,z:0},rotation=0){
+ const d=cabinDimensions(),p=PALETTES[finishSelect.value]||PALETTES.ivory,g=new THREE.Group();g.userData={furniture:true,type};
+ const leather=mat(parseInt($('leatherColor').value.slice(1),16),.78),wood=mat(0x8b7254,.34,.22),metal=mat(0x77766f,.3,.72),w=Math.min(d.width*.42,1.55);
+ if(type==='sofa'||type==='armchair'){
+  const width=type==='sofa'?w:w*.62,depth=type==='sofa'?1.65:1.05;
+  addBox(g,width,.22,depth,0,.42,0,leather);addBox(g,width,.72,.16,0,.83,depth*.42,leather);
+  addBox(g,.13,.5,depth,-width*.44,.68,0,wood);addBox(g,.13,.5,depth,width*.44,.68,0,wood);
+ }else if(type==='dining'){
+  addBox(g,w,.09,1.05,0,.76,0,wood);addBox(g,.12,.7,.12,0,.36,0,metal);
+ }else if(type==='bed'){
+  const bw=Math.min(d.width*.55,2.0);addBox(g,bw,.25,2.15,0,.25,0,wood);addBox(g,bw*.94,.16,2.02,0,.46,0,leather);addBox(g,bw*.34,.13,.42,-bw*.25,.58,-.72,mat(0xe8e1d4));
+ }else if(type==='console'||type==='cabinet'){
+  const cw=type==='console'?1.0:.82,ch=type==='console'?.58:1.0;addBox(g,cw,ch,.52,0,ch/2,0,wood);addBox(g,cw*.82,.025,.04,0,ch*.72,.27,metal);
+ }else if(type==='divider'){
+  const panel=addBox(g,Math.min(d.width*.72,2.8),1.5,.07,0,.78,0,new THREE.MeshStandardMaterial({color:0xc1aa85,roughness:.35,transparent:true,opacity:.58}));panel.material.side=THREE.DoubleSide;
+ }
+ g.position.set(position.x??0,position.y??0,position.z??0);g.rotation.y=rotation;g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;});g.userData.furniture=true;g.userData.type=type;furnitureGroup.add(g);selectFurniture(g);return g;
+}
+function selectFurniture(g){
+ if(selectedFurniture){selectedFurniture.traverse(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x000000);});}
+ selectedFurniture=g||null;
+ if(selectedFurniture){selectedFurniture.traverse(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x272016);});$('selectionStatus').textContent=(g.userData.type||'FURNITURE').toUpperCase()+' SELECTED · DRAG TO MOVE';}
+ else $('selectionStatus').textContent='가구를 추가한 뒤 3D 화면에서 선택하고 끌어 이동하세요.';
+}
+function setupFurniturePointer(){
+ const canvas=renderer.domElement;
+ canvas.addEventListener('pointerdown',e=>{
+  if(cameraView!=='interior'||renderStyle!=='render')return;
+  const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);
+  const hits=raycaster.intersectObjects(furnitureGroup.children,true),hit=hits[0];
+  if(hit){let node=hit.object;while(node.parent&&node.parent!==furnitureGroup)node=node.parent;if(node.parent===furnitureGroup){selectFurniture(node);draggingFurniture=true;controls.enabled=false;canvas.setPointerCapture(e.pointerId);}}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!draggingFurniture||!selectedFurniture)return;
+  const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);const p=new THREE.Vector3();
+  if(raycaster.ray.intersectPlane(dragPlane,p)){const d=cabinDimensions();selectedFurniture.position.x=THREE.MathUtils.clamp(p.x,-d.width*.42,d.width*.42);selectedFurniture.position.z=THREE.MathUtils.clamp(p.z,-d.length*.46,d.length*.46);}
+ });
+ const stop=()=>{draggingFurniture=false;controls.enabled=true;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+ canvas.addEventListener('dblclick',e=>{if(cameraView!=='interior')return;const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);const hit=raycaster.intersectObjects(furnitureGroup.children,true)[0];if(hit){let n=hit.object;while(n.parent&&n.parent!==furnitureGroup)n=n.parent;if(n.parent===furnitureGroup)selectFurniture(n);}});
+}
+function setupMaterialControls(){
+ const apply=()=>{const p=PALETTES[finishSelect.value];p.seat=parseInt($('leatherColor').value.slice(1),16);p.seatDark=p.seat;p.carpet=parseInt($('floorColor').value.slice(1),16);p.floor=p.carpet;p.wall=parseInt($('wallColor').value.slice(1),16);p.light=parseInt($('lightColor').value.slice(1),16);cabinLight.color.setHex(p.light);const v=Number($('lightIntensity').value);cabinLight.intensity=16*v/1.1;$('lightOutput').value=v.toFixed(1);buildCabin(false);};
+ ['leatherColor','floorColor','wallColor','lightColor','lightIntensity'].forEach(id=>$(id).addEventListener('input',apply));
+}
+function furnitureSnapshot(){return furnitureGroup.children.map(g=>({type:g.userData.type,position:{x:g.position.x,y:g.position.y,z:g.position.z},rotation:g.rotation.y}));}
+function restoreFurniture(items=[]){if(!furnitureGroup)return;furnitureGroup.clear();selectedFurniture=null;items.forEach(x=>addFurnitureObject(x.type,x.position,x.rotation));selectFurniture(null);}
+$('addFurniture').addEventListener('click',()=>addFurnitureObject($('furnitureType').value));
+$('rotateFurniture').addEventListener('click',()=>{if(selectedFurniture)selectedFurniture.rotation.y+=Math.PI/12;});
+$('duplicateFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;const s=selectedFurniture;addFurnitureObject(s.userData.type,{x:s.position.x+.35,y:s.position.y,z:s.position.z+.35},s.rotation.y);});
+$('deleteFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;furnitureGroup.remove(selectedFurniture);disposeGroup(selectedFurniture);selectFurniture(null);});
+
 function getConfiguration(){
-  return{schemaVersion:1,aircraft:aircraft.model,manufacturer:aircraft.manufacturer,segment:aircraft.segment,cabinConcept:zoneMode.value,seatArrangement:seatLayout.value,seatRows:Number(seatRows.value),seatingStyle:seatProduct.value,finish:finishSelect.value,modules:{galley:$('moduleGalley').checked,dining:$('moduleDining').checked,partition:$('modulePartition').checked},conceptSeatCount:zoneMode.value==='lounge'||zoneMode.value==='residence'?null:Number($('seatCount').textContent),savedAt:new Date().toISOString(),note:'3D model is a proportional concept visualization. Not an engineering, certification, or aircraft modification plan.'};
+  return{schemaVersion:1,aircraft:aircraft.model,manufacturer:aircraft.manufacturer,segment:aircraft.segment,cabinConcept:zoneMode.value,seatArrangement:seatLayout.value,seatRows:Number(seatRows.value),seatingStyle:seatProduct.value,finish:finishSelect.value,modules:{galley:$('moduleGalley').checked,dining:$('moduleDining').checked,partition:$('modulePartition').checked},furniture:furnitureSnapshot(),materials:{leather:$('leatherColor').value,floor:$('floorColor').value,wall:$('wallColor').value,light:$('lightColor').value,intensity:Number($('lightIntensity').value)},cameraView,renderStyle,conceptSeatCount:zoneMode.value==='lounge'||zoneMode.value==='residence'?null:Number($('seatCount').textContent),savedAt:new Date().toISOString(),note:'3D model is a proportional concept visualization. Not an engineering, certification, or aircraft modification plan.'};
 }
 function setStatus(message){$('actionStatus').textContent=message;}
 $('saveConfig').addEventListener('click',()=>{try{localStorage.setItem('aurelleCabinConfig',JSON.stringify(getConfiguration()));setStatus('현재 구성을 이 브라우저에 저장했습니다.');}catch(e){setStatus('브라우저 저장을 완료하지 못했습니다.');}});
@@ -197,7 +283,7 @@ $('loadConfig').addEventListener('click',()=>{
     const c=JSON.parse(raw),item=AIRCRAFT.find(a=>a.model===c.aircraft);if(!item){setStatus('저장된 기종을 찾을 수 없습니다.');return;}
     segment=item.segment;updateSegmentButtons();fillAircraftOptions();aircraftSelect.value=item.model;setLayoutOptions(item);
     if(c.seatArrangement)seatLayout.value=c.seatArrangement;if(c.cabinConcept)zoneMode.value=c.cabinConcept;if(c.seatRows)seatRows.value=String(Math.min(Number(seatRows.max),Math.max(Number(seatRows.min),c.seatRows)));if(c.seatingStyle)seatProduct.value=c.seatingStyle;if(c.finish)finishSelect.value=c.finish;
-    if(c.modules){$('moduleGalley').checked=c.modules.galley!==false;$('moduleDining').checked=!!c.modules.dining;$('modulePartition').checked=!!c.modules.partition;}
+    if(c.modules){$('moduleGalley').checked=c.modules.galley!==false;$('moduleDining').checked=!!c.modules.dining;$('modulePartition').checked=!!c.modules.partition;}if(c.materials){$('leatherColor').value=c.materials.leather||'#cbbda9';$('floorColor').value=c.materials.floor||'#81766a';$('wallColor').value=c.materials.wall||'#d4cec2';$('lightColor').value=c.materials.light||'#ffe8c5';$('lightIntensity').value=c.materials.intensity||1.1;}if(c.furniture)restoreFurniture(c.furniture);cameraView=c.cameraView||'interior';renderStyle=c.renderStyle||'render';
     finishButtons.forEach(b=>{const active=b.dataset.finish===finishSelect.value;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     seatControls.classList.toggle('muted-controls',zoneMode.value==='lounge'||zoneMode.value==='residence');setAircraft(item);updateSeatCount();buildCabin();setStatus('저장된 구성을 불러왔습니다.');
   }catch(e){setStatus('저장된 구성을 읽지 못했습니다.');}
