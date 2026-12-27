@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111413">
+  <meta name="description" content="AURELLE Cabin Atelier — choose an aircraft and compose your own private cabin in 3D.">
+  <title>Cabin Atelier — AURELLE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="configurator.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="configurator.js"></script>
+</head>
+<body class="atelier-body">
+  <header class="header scrolled atelier-header">
+    <a class="brand" href="index.html"><span class="brand-mark">A</span><span>AURELLE</span></a>
+    <nav class="nav" aria-label="Main navigation"><a href="index.html#philosophy">PHILOSOPHY</a><a href="index.html#cabin">THE CABIN</a><a href="configurator.html" class="nav-current">CABIN ATELIER</a></nav>
+    <a class="nav-cta" href="index.html">BACK TO AURELLE <span>↗</span></a>
+  </header>
+
+  <main class="atelier-main">
+    <section class="atelier-intro">
+      <div class="kicker"><span>PRIVATE CABIN CONFIGURATOR</span><span>DESIGN STUDY / 001</span></div>
+      <div class="atelier-title-row">
+        <div><p class="eyebrow">AURELLE CABIN ATELIER</p><h1>MAKE IT<br><em>YOUR OWN.</em></h1></div>
+        <p class="atelier-intro-copy">기종을 선택하고, 공간의 목적과 소재를 결정하세요.<br>당신이 구상한 객실을 실시간 3D 공간으로 확인할 수 있습니다.</p>
+      </div>
+    </section>
+
+    <section class="workbench" aria-label="Cabin configurator">
+      <aside class="control-panel">
+        <div class="panel-heading"><span>YOUR CONFIGURATION</span><span class="step-count">01 — 04</span></div>
+
+        <section class="control-section">
+          <div class="control-title"><span class="step-no">01</span><div><h2>Choose your aircraft</h2><p>기종 선택</p></div></div>
+          <div class="segment-switch" role="group" aria-label="기체 분류">
+            <button class="segment-btn active" data-segment="widebody" aria-pressed="true">WIDEBODY <small>7</small></button>
+            <button class="segment-btn" data-segment="business" aria-pressed="false">BUSINESS <small>11</small></button>
+            <button class="segment-btn" data-segment="regional" aria-pressed="false">REGIONAL <small>7</small></button>
+          </div>
+          <label class="field-label" for="aircraftSelect">AIRCRAFT MODEL</label>
+          <select id="aircraftSelect" class="atelier-select"></select>
+          <div class="selected-aircraft"><div><span id="manufacturerLabel">AIRBUS</span><strong id="modelLabel">A330-200</strong></div><span id="statusLabel" class="status-label"></span></div>
+          <div class="spec-grid">
+            <div><span>OVERALL LENGTH</span><strong id="specLength">58.82 m</strong></div>
+            <div><span>CABIN WIDTH*</span><strong id="specWidth">5.28 m</strong></div>
+            <div><span>RANGE</span><strong id="specRange">13,450 km</strong></div>
+            <div><span>STANDARD SEATS</span><strong id="specSeats">220–260</strong></div>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <div class="control-title"><span class="step-no">02</span><div><h2>Define the space</h2><p>객실의 목적과 구성</p></div></div>
+          <label class="field-label" for="zoneMode">CABIN CONCEPT</label>
+          <select id="zoneMode" class="atelier-select">
+            <option value="airline">Passenger Cabin · 여객형 좌석</option>
+            <option value="hybrid">Hybrid Cabin · 라운지 + 좌석</option>
+            <option value="lounge">Executive Lounge · 응접 및 회의</option>
+            <option value="residence">Private Residence · 스위트형</option>
+          </select>
+          <div id="seatControls">
+            <div class="field-row"><label class="field-label" for="seatLayout">SEAT ARRANGEMENT</label><span id="layoutHint" class="field-hint">2 + 4 + 2</span></div>
+            <select id="seatLayout" class="atelier-select"></select>
+            <div class="field-row slider-row"><label class="field-label" for="seatRows">SEAT ROWS</label><output id="rowsOutput">8 ROWS</output></div>
+            <input id="seatRows" class="atelier-slider" type="range" min="2" max="18" value="8">
+            <div class="slider-scale"><span>FEWER</span><span>MORE</span></div>
+            <div class="seat-estimate"><span>CONCEPT SEAT COUNT</span><strong id="seatCount">64</strong></div>
+          </div>
+          <div class="control-note">좌석 수는 선택한 배열과 열 수에 따른 3D 콘셉트 계산값이며, 인증된 수용 인원이나 실제 기내 배치를 의미하지 않습니다.</div>
+        </section>
+
+        <section class="control-section">
+          <div class="control-title"><span class="step-no">03</span><div><h2>Select your materials</h2><p>인테리어 마감</p></div></div>
+          <label class="field-label" for="finishSelect">INTERIOR PALETTE</label>
+          <select id="finishSelect" class="atelier-select">
+            <option value="ivory">Ivory & Walnut · 아이보리 / 월넛</option>
+            <option value="midnight">Midnight Carbon · 차콜 / 카본</option>
+            <option value="champagne">Sandstone & Champagne · 샌드 / 샴페인</option>
+            <option value="ocean">Deep Ocean · 네이비 / 애시</option>
+          </select>
+          <div class="finish-swatches" id="finishSwatches">
+            <button class="finish-dot active" data-finish="ivory" aria-label="Ivory and Walnut" aria-pressed="true"><i class="swatch-seat"></i><i class="swatch-panel"></i></button>
+            <button class="finish-dot" data-finish="midnight" aria-label="Midnight Carbon" aria-pressed="false"><i class="swatch-seat"></i><i class="swatch-panel"></i></button>
+            <button class="finish-dot" data-finish="champagne" aria-label="Sandstone and Champagne" aria-pressed="false"><i class="swatch-seat"></i><i class="swatch-panel"></i></button>
+            <button class="finish-dot" data-finish="ocean" aria-label="Deep Ocean" aria-pressed="false"><i class="swatch-seat"></i><i class="swatch-panel"></i></button>
+          </div>
+          <label class="field-label" for="seatProduct">SEATING STYLE</label>
+          <select id="seatProduct" class="atelier-select">
+            <option value="standard">Classic Comfort · 컴포트</option>
+            <option value="business">Business Class · 비즈니스</option>
+            <option value="suite">Private Suite · 프라이빗 스위트</option>
+          </select>
+        </section>
+
+        <section class="control-section action-section">
+          <div class="control-title"><span class="step-no">04</span><div><h2>Keep your design</h2><p>구성 저장 및 내보내기</p></div></div>
+          <div class="action-grid">
+            <button class="outline-action" id="saveConfig"><span>＋</span> SAVE DESIGN</button>
+            <button class="outline-action" id="loadConfig"><span>↺</span> LOAD SAVED</button>
+            <button class="outline-action" id="exportConfig"><span>↓</span> EXPORT JSON</button>
+            <button class="outline-action" id="captureView"><span>▧</span> SAVE VIEW</button>
+          </div>
+          <p class="action-status" id="actionStatus" aria-live="polite">구성은 현재 브라우저에 저장됩니다.</p>
+        </section>
+      </aside>
+
+      <section class="preview-panel">
+        <div class="preview-topline"><div><span class="live-dot"></span><span>LIVE 3D PREVIEW</span></div><span id="previewModelName">AIRBUS / A330-200</span></div>
+        <div class="viewport-wrap">
+          <div id="viewport" class="viewport" aria-label="3D cabin visualization">
+            <div class="viewport-loading" id="viewportLoading"><span class="loading-ring"></span><span>PREPARING YOUR CABIN</span></div>
+          </div>
+          <div class="viewport-overlay top-left"><span>CONCEPT RENDER</span><span id="renderSize">CABIN WIDTH 5.28 M*</span></div>
+          <div class="viewport-overlay top-right"><span id="cameraModeLabel">INTERIOR VIEW</span></div>
+          <div class="viewport-overlay bottom-left"><strong id="viewAircraft">A330-200</strong><span id="viewCabinType">PASSENGER CABIN</span></div>
+          <div class="viewport-tools">
+            <button id="resetView" title="Reset camera" aria-label="Reset camera">⌖</button>
+            <button id="toggleView" title="Toggle view" aria-label="Toggle view">▤</button>
+            <button id="toggleRotate" class="active" title="Auto rotate" aria-label="Auto rotate">⟳</button>
+          </div>
+          <div class="viewport-help">DRAG TO ROTATE <i></i> SCROLL TO ZOOM</div>
+        </div>
+        <div class="preview-caption"><span>FIG. 01 — SPATIAL CONFIGURATION STUDY</span><span>NOT FOR ENGINEERING OR CERTIFICATION USE</span></div>
+        <div class="spec-strip">
+          <div><span>MANUFACTURER</span><strong id="stripManufacturer">Airbus</strong></div>
+          <div><span>WINGSPAN</span><strong id="stripWingspan">60.30 m</strong></div>
+          <div><span>MAX. SEATS*</span><strong id="stripMaxSeats">406</strong></div>
+          <div><span>CRUISE MACH</span><strong id="stripMach">0.82</strong></div>
+          <div><span>ENGINE</span><strong id="stripEngine">Trent 700 / CF6-80E1 / PW4000</strong></div>
+        </div>
+        <div class="source-disclaimer"><strong>DATA & VISUALIZATION NOTE</strong><p>기종 및 외형 제원은 사용자가 제공한 비교표의 값을 사용했습니다. 객실 길이·높이·창문·좌석 간격·실제 기내 설계 도면은 제공 자료에 없어 3D 형상은 객실 폭을 기준으로 비례를 단순화한 시각화용 콘셉트입니다. 제조사 인증 도면이나 실제 개조 가능성을 나타내지 않습니다.</p></div>
+      </section>
+    </section>
+    <div class="atelier-bottom"><a href="index.html">← BACK TO AURELLE</a><span>DESIGN YOUR SPACE. DEFINE YOUR JOURNEY.</span><span>© AURELLE DESIGN STUDY</span></div>
+  </main>
+</body>
+</html>
