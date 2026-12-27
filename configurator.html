@@ -108,6 +108,21 @@
           </select>
         </section>
 
+        <section class="control-section">
+          <div class="control-title"><span class="step-no">04</span><div><h2>Furnish your cabin</h2><p>가구 배치 및 편집</p></div></div>
+          <label class="field-label" for="furnitureType">ADD FURNITURE</label>
+          <div class="furniture-add-row"><select id="furnitureType" class="atelier-select"><option value="sofa">Lounge sofa</option><option value="armchair">Armchair</option><option value="dining">Dining table</option><option value="bed">Private bed</option><option value="console">Side console</option><option value="cabinet">Storage cabinet</option><option value="divider">Privacy screen</option></select><button id="addFurniture" class="gold-action">＋ ADD</button></div>
+          <div class="furniture-tools"><button id="rotateFurniture">↻ ROTATE 15°</button><button id="duplicateFurniture">▣ DUPLICATE</button><button id="deleteFurniture">× DELETE</button></div>
+          <p class="control-note" id="selectionStatus">가구를 추가한 뒤 3D 화면에서 선택하고 끌어 이동하세요.</p>
+        </section>
+        <section class="control-section">
+          <div class="control-title"><span class="step-no">05</span><div><h2>Materials & lighting</h2><p>개별 소재 및 조명 설정</p></div></div>
+          <label class="field-label" for="leatherColor">LEATHER / UPHOLSTERY</label><input class="atelier-color" type="color" id="leatherColor" value="#cbbda9">
+          <label class="field-label" for="floorColor">FLOOR & CARPET</label><input class="atelier-color" type="color" id="floorColor" value="#81766a">
+          <label class="field-label" for="wallColor">WALL & CEILING</label><input class="atelier-color" type="color" id="wallColor" value="#d4cec2">
+          <label class="field-label" for="lightColor">AMBIENT LIGHT</label><input class="atelier-color" type="color" id="lightColor" value="#ffe8c5">
+          <label class="field-label" for="lightIntensity">LIGHT INTENSITY <output id="lightOutput">1.1</output></label><input type="range" id="lightIntensity" min="0.2" max="3" step="0.1" value="1.1" class="atelier-slider">
+        </section>
         <section class="control-section action-section">
           <div class="control-title"><span class="step-no">04</span><div><h2>Keep your design</h2><p>구성 저장 및 내보내기</p></div></div>
           <div class="action-grid">
@@ -129,6 +144,12 @@
           <div class="viewport-overlay top-left"><span>CONCEPT RENDER</span><span id="renderSize">CABIN WIDTH 5.28 M*</span></div>
           <div class="viewport-overlay top-right"><span id="cameraModeLabel">INTERIOR VIEW</span></div>
           <div class="viewport-overlay bottom-left"><strong id="viewAircraft">A330-200</strong><span id="viewCabinType">PASSENGER CABIN</span></div>
+          <div class="view-switcher" role="group" aria-label="Camera view">
+            <button class="view-btn active" data-view="interior">CABIN</button><button class="view-btn" data-view="plan">PLAN</button><button class="view-btn" data-view="exterior">EXTERIOR</button>
+          </div>
+          <div class="style-switcher" role="group" aria-label="Rendering style">
+            <button class="style-btn active" data-style="render">3D RENDER</button><button class="style-btn" data-style="blueprint">BLUEPRINT</button>
+          </div>
           <div class="viewport-tools">
             <button id="resetView" title="Reset camera" aria-label="Reset camera">⌖</button>
             <button id="toggleView" title="Toggle view" aria-label="Toggle view">▤</button>
