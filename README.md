@@ -1,31 +1,41 @@
 # AURELLE — The Art of Private Flight
 
-전용기 인테리어 3D 체험 웹사이트의 브랜드 도입 페이지 프로토타입입니다. HTML/CSS/JavaScript로 구성되어 별도 빌드 도구 없이 GitHub Pages에 배포할 수 있습니다.
+전용기 객실을 선택하고 3D 공간 구성을 바꿔 볼 수 있는 정적 웹 애플리케이션입니다.
 
-## 파일 구성
-- \`index.html\`: 브랜드 인트로, 히어로, 브랜드 철학, 객실 소개, 소재 선택, 3D 체험 진입
-- \`styles.css\`: 반응형 디자인과 모션
-- \`script.js\`: 모바일 메뉴, 스크롤 리빌, 히어로 패럴랙스, 소재 선택
-- \`experience.html\`: \`<model-viewer>\` 기반 객실 3D 뷰어
-- \`assets/private-cabin.glb\`: 실제 3D 모델을 넣을 위치
+## 페이지
+- \`index.html\`: 브랜드 도입 페이지
+- \`configurator.html\`: 항공기 기종 및 객실 구성 선택 도구
+- \`experience.html\`: 기존 주소 호환용 configurator 리다이렉트
+
+## 구성 파일
+- \`styles.css\`, \`script.js\`: 브랜드 랜딩 페이지
+- \`configurator.css\`, \`configurator.js\`: 3D 구성 도구 UI 및 Three.js 렌더링
+- \`aircraft-data.js\`: 첨부된 비교표에서 추출한 기종별 제원 데이터
+- \`.github/workflows/pages.yml\`: GitHub Pages 자동 배포
+- \`assets/README.md\`: 향후 별도 3D 자산 추가 안내
+
+## 기종 카탈로그 (총 25종)
+- 광동체 7종: Airbus A330-200/-300, A350-900, Boeing 787-8/-9/-10, 777-300ER
+- 비즈니스젯 11종: Gulfstream G650/G650ER, Bombardier Global 5500/6500/7500/8000, Embraer Phenom 100EX/300E, Praetor 500/600, Lineage 1000E
+- 리저널 7종: Embraer E170/E175/E190/E195/E175-E2/E190-E2/E195-E2
+
+## 3D 구성 기능
+- 기종 분류 및 상세 모델 선택
+- 여객형 / 하이브리드 / 라운지 / 프라이빗 레지던스 구성
+- 좌석 배열 및 열 수 조정
+- 좌석 제품과 인테리어 소재 팔레트 변경
+- 실시간 3D 회전·확대, 상부 시점 전환, 자동 회전
+- 브라우저 로컬 저장 및 불러오기
+- 구성 JSON 및 3D 화면 PNG 내보내기
+
+3D 렌더링은 Three.js로 객실 내부 형상을 절차적으로 생성합니다. 외부에서 가져온 항공기 CAD 또는 제조사 인증 모델은 아닙니다.
 
 ## GitHub Pages
-저장소에는 \`.github/workflows/pages.yml\`이 포함되어 있습니다. 기본 브랜치 \`main\`에 push하면 GitHub Actions가 사이트를 배포합니다.
+1. 저장소 Settings → Pages에서 Source를 GitHub Actions로 설정합니다.
+2. \`main\` 브랜치에 push하면 \`.github/workflows/pages.yml\`이 자동 배포합니다.
+3. 사이트: https://2ellkin.github.io/your-private-jet-/
 
-1. 저장소 Settings → Pages에서 Build and deployment의 Source를 **GitHub Actions**로 선택합니다.
-2. Actions 탭에서 배포 워크플로의 완료 여부를 확인합니다.
-3. 공개 주소는 \`https://2ellkin.github.io/your-private-jet-/\` 입니다.
+## 데이터 및 정확성 안내
+기종과 제원은 사용자가 제공한 \`Star Alliance 주력 쌍발 광동체 제원 비교.xlsx\`의 값으로 입력했습니다. 원본 파일의 주의사항에 따르면 운용사 목록과 제원은 지식 기반 수치로, 항공사별 기단·제조사 자료와 개별 대조되지 않았습니다. 실제 설계나 운항 판단에 사용하기 전에 공식 자료를 별도로 확인해야 합니다.
 
-## 실제 3D 모델 연결
-1. 전용기 내부를 모델링한 GLB 파일을 준비합니다.
-2. 파일명을 \`private-cabin.glb\`로 지정합니다.
-3. 저장소의 \`assets/private-cabin.glb\` 경로에 업로드합니다.
-4. 모델 크기와 중심축에 따라 \`experience.html\`의 \`camera-orbit\`, \`camera-target\`, \`field-of-view\`를 조정합니다.
-
-현재 실제 3D 모델은 포함되어 있지 않아 모델 추가 전까지 프리뷰 이미지와 안내 문구가 표시됩니다.
-
-## 이미지 및 브랜드 안내
-- AURELLE은 현재 콘셉트용 가상 브랜드명입니다.
-- 객실 공간은 디자인 예시이며 특정 기종의 실제 배치나 사양을 의미하지 않습니다.
-- 예시 이미지는 Pexels에서 원격으로 불러옵니다. 운영 또는 상업적 배포 전 이미지별 라이선스와 최신 이용 조건을 확인하고, 직접 제작한 렌더링 이미지로 교체하는 것을 권장합니다.
-- 사용 폰트는 Google Fonts의 Cormorant Garamond, Manrope, Noto Sans KR입니다.
+원본 비교표에는 객실 길이, 객실 높이, 좌석 간격, 실제 좌석 배치 도면이 포함되어 있지 않습니다. 따라서 3D 내부 공간의 길이와 높이, 창문 및 가구 위치는 화면 시각화를 위한 단순화된 비례 값이며 실제 기내 구조나 개조 가능성을 보증하지 않습니다.
