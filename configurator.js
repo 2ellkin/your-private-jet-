@@ -117,6 +117,7 @@ function addResidenceZone(group,config,p){
 }
 function buildCabin(resetCameraAfter=true){
   if(renderFailed||!scene||!aircraft)return;
+  const preservedFurniture=furnitureGroup?furnitureSnapshot():[];
   if(cabinGroup){scene.remove(cabinGroup);disposeGroup(cabinGroup);}if(furnitureGroup){scene.remove(furnitureGroup);disposeGroup(furnitureGroup);}if(exteriorGroup){scene.remove(exteriorGroup);disposeGroup(exteriorGroup);}furnitureGroup=new THREE.Group();
   const p=PALETTES[finishSelect.value]||PALETTES.ivory,width=aircraft.cabinWidth;
   // Interior length and height are absent from the workbook: these are explicitly illustrative ratios.
