@@ -150,6 +150,16 @@
           <div class="style-switcher" role="group" aria-label="Rendering style">
             <button class="style-btn active" data-style="render">3D RENDER</button><button class="style-btn" data-style="blueprint">BLUEPRINT</button>
           </div>
+          <div class="layout-mode-panel" id="layoutModePanel">
+            <span class="layout-mode-label">FIXED DESIGN VIEWS</span>
+            <div class="layout-view-buttons">
+              <button class="layout-view-btn active" data-layout-view="top">TOP</button>
+              <button class="layout-view-btn" data-layout-view="bottom">BOTTOM</button>
+              <button class="layout-view-btn" data-layout-view="left">LEFT</button>
+              <button class="layout-view-btn" data-layout-view="right">RIGHT</button>
+            </div>
+            <button id="confirmLayout" class="confirm-layout-btn">✓ CONFIRM · ENABLE ORBIT</button>
+          </div>
           <div class="viewport-tools">
             <button id="resetView" title="Reset camera" aria-label="Reset camera">⌖</button>
             <button id="toggleView" title="Toggle view" aria-label="Toggle view">▤</button>
