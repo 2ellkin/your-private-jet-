@@ -29,7 +29,7 @@ function initRenderer(){
     camera=new THREE.PerspectiveCamera(43,1,0.1,180);
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.14;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-    viewport.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=0.065;controls.screenSpacePanning=true;controls.minDistance=1.6;controls.maxDistance=60;controls.maxPolarAngle=Math.PI*0.88;controls.autoRotate=true;controls.autoRotateSpeed=0.42;
+    viewport.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=0.065;controls.rotateSpeed=0.75;controls.zoomSpeed=0.75;controls.panSpeed=0.75;controls.screenSpacePanning=true;controls.minDistance=1.6;controls.maxDistance=60;controls.maxPolarAngle=Math.PI*0.88;controls.autoRotate=true;controls.autoRotateSpeed=0.42;
     scene.add(new THREE.HemisphereLight(0xe8e5db,0x343b36,2.05));
     const key=new THREE.DirectionalLight(0xffe8c7,2.7);key.position.set(-4,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
     const fill=new THREE.DirectionalLight(0xc9d8ea,1.15);fill.position.set(5,5,-12);scene.add(fill);
@@ -240,7 +240,34 @@ function addFurnitureObject(type,position={x:0,y:0,z:0},rotation=0){
  }else if(type==='divider'){
   const panel=addBox(g,Math.min(d.width*.72,2.8),1.5,.07,0,.78,0,new THREE.MeshStandardMaterial({color:0xc1aa85,roughness:.35,transparent:true,opacity:.58}));panel.material.side=THREE.DoubleSide;
  }
- g.position.set(position.x??0,position.y??0,position.z??0);g.rotation.y=rotation;g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;});g.userData.furniture=true;g.userData.type=type;furnitureGroup.add(g);selectFurniture(g);return g;
+ g.position.set(position.x??0,position.y??0,position.z??0);g.rotation.y=rotation;g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;});g.userData.furniture=true;g.userData.type=type;furnitureGroup.add(g);if(!placeFurnitureSafely(g,g.position,rotation)){furnitureGroup.remove(g);disposeGroup(g);$('selectionStatus').textContent='배치 공간이 부족하거나 다른 가구와 겹칩니다.';return null;}selectFurniture(g);return g;
+}
+function furnitureBounds(g){
+ const box=new THREE.Box3().setFromObject(g);
+ return box;
+}
+function canPlaceFurniture(g,position,rotation=g.rotation.y){
+ const oldPosition=g.position.clone(),oldRotation=g.rotation.y;
+ g.position.set(position.x,position.y,position.z);g.rotation.y=rotation;
+ const box=furnitureBounds(g),d=cabinDimensions(),margin=.06;
+ const within=box.min.x>=-d.width/2+margin&&box.max.x<=d.width/2-margin&&box.min.z>=-d.length/2+margin&&box.max.z<=d.length/2-margin;
+ let collision=null;
+ if(within){
+  for(const other of furnitureGroup.children){if(other===g)continue;const b=furnitureBounds(other);if(box.intersectsBox(b)){collision=other;break;}}
+ }
+ g.position.copy(oldPosition);g.rotation.y=oldRotation;
+ return{valid:within&&!collision,within,collision};
+}
+function snapPosition(v,step=.1){return Math.round(v/step)*step;}
+function placeFurnitureSafely(g,desired,rotation=g.rotation.y){
+ const d=cabinDimensions(),step=.1;
+ const base={x:THREE.MathUtils.clamp(snapPosition(desired.x),-d.width*.46,d.width*.46),y:0,z:THREE.MathUtils.clamp(snapPosition(desired.z),-d.length*.46,d.length*.46)};
+ const offsets=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0],[0,2],[0,-2],[2,1],[-2,1],[2,-1],[-2,-1],[1,2],[-1,2],[1,-2],[-1,-2]];
+ for(const [ox,oz] of offsets){
+  const candidate={x:THREE.MathUtils.clamp(base.x+ox*step,-d.width*.46,d.width*.46),y:base.y,z:THREE.MathUtils.clamp(base.z+oz*step,-d.length*.46,d.length*.46)};
+  if(canPlaceFurniture(g,candidate,rotation).valid){g.position.set(candidate.x,candidate.y,candidate.z);g.rotation.y=rotation;return true;}
+ }
+ return false;
 }
 function selectFurniture(g){
  if(selectedFurniture){selectedFurniture.traverse(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(0x000000);});}
@@ -259,7 +286,7 @@ function setupFurniturePointer(){
  canvas.addEventListener('pointermove',e=>{
   if(!draggingFurniture||!selectedFurniture)return;
   const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);const p=new THREE.Vector3();
-  if(raycaster.ray.intersectPlane(dragPlane,p)){const d=cabinDimensions();selectedFurniture.position.x=THREE.MathUtils.clamp(p.x,-d.width*.42,d.width*.42);selectedFurniture.position.z=THREE.MathUtils.clamp(p.z,-d.length*.46,d.length*.46);}
+  if(raycaster.ray.intersectPlane(dragPlane,p)){const desired={x:p.x,y:0,z:p.z};const ok=placeFurnitureSafely(selectedFurniture,desired);$('selectionStatus').textContent=ok?'자동 정렬됨 · 충돌 없음':'이동 불가 · 벽 또는 다른 가구와 충돌';}
  });
  const stop=()=>{draggingFurniture=false;controls.enabled=true;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
  canvas.addEventListener('dblclick',e=>{if(cameraView!=='interior')return;const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);const hit=raycaster.intersectObjects(furnitureGroup.children,true)[0];if(hit){let n=hit.object;while(n.parent&&n.parent!==furnitureGroup)n=n.parent;if(n.parent===furnitureGroup)selectFurniture(n);}});
@@ -271,8 +298,8 @@ function setupMaterialControls(){
 function furnitureSnapshot(){return furnitureGroup.children.map(g=>({type:g.userData.type,position:{x:g.position.x,y:g.position.y,z:g.position.z},rotation:g.rotation.y}));}
 function restoreFurniture(items=[]){if(!furnitureGroup)return;furnitureGroup.children.slice().forEach(o=>{furnitureGroup.remove(o);disposeGroup(o);});selectedFurniture=null;items.forEach(x=>addFurnitureObject(x.type,x.position,x.rotation));selectFurniture(null);}
 $('addFurniture').addEventListener('click',()=>addFurnitureObject($('furnitureType').value));
-$('rotateFurniture').addEventListener('click',()=>{if(selectedFurniture)selectedFurniture.rotation.y+=Math.PI/12;});
-$('duplicateFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;const s=selectedFurniture;addFurnitureObject(s.userData.type,{x:s.position.x+.35,y:s.position.y,z:s.position.z+.35},s.rotation.y);});
+$('rotateFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;const next=selectedFurniture.rotation.y+Math.PI/12;if(canPlaceFurniture(selectedFurniture,selectedFurniture.position,next).valid){selectedFurniture.rotation.y=next;$('selectionStatus').textContent='15° 회전 완료 · 충돌 없음';}else $('selectionStatus').textContent='회전 불가 · 주변 가구와 충돌합니다.';});
+$('duplicateFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;const s=selectedFurniture;const copy=addFurnitureObject(s.userData.type,{x:s.position.x+.35,y:s.position.y,z:s.position.z+.35},s.rotation.y);if(copy)$('selectionStatus').textContent='복제 완료 · 가장 가까운 빈 공간에 자동 배치';});
 $('deleteFurniture').addEventListener('click',()=>{if(!selectedFurniture)return;furnitureGroup.remove(selectedFurniture);disposeGroup(selectedFurniture);selectFurniture(null);});
 
 function getConfiguration(){
