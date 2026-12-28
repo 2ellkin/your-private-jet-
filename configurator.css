@@ -29,3 +29,13 @@ body.atelier-body{background:#151917;color:#f3f0e8}.atelier-header{position:fixe
 #viewport.blueprint-mode{background:#09263b!important}
 #viewport.blueprint-mode canvas{filter:contrast(1.08) saturate(.55)}
 @media(max-width:700px){.view-switcher{top:8px}.style-switcher{top:48px}.view-btn,.style-btn{padding:7px 8px;font-size:7px}}
+
+.layout-mode-panel{position:absolute;z-index:5;left:50%;bottom:58px;transform:translate(-50%,12px);width:min(420px,calc(100% - 28px));padding:10px;background:#101512ed;border:1px solid #b59b7066;backdrop-filter:blur(14px);display:none;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none}
+.layout-mode-panel.is-editing{display:block;opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.layout-mode-label{display:block;color:#c9b58f;font-size:8px;letter-spacing:.18em;margin-bottom:8px}
+.layout-view-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.layout-view-btn{border:1px solid #ffffff2b;background:#ffffff08;color:#d8d6ce;padding:9px 5px;font-size:9px;letter-spacing:.1em;cursor:pointer}
+.layout-view-btn.active{background:#b59b70;color:#141713;border-color:#b59b70}
+.confirm-layout-btn{width:100%;margin-top:8px;border:0;background:#c6aa7a;color:#151914;padding:12px;font-size:9px;font-weight:700;letter-spacing:.15em;cursor:pointer}
+.confirm-layout-btn:hover{background:#dfc397}
+@media(max-width:700px){.layout-mode-panel{bottom:48px;padding:8px}.layout-view-btn{padding:8px 3px}}
