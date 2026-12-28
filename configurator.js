@@ -21,7 +21,7 @@ const PALETTES = {
   champagne:{seat:0xc7b69b,seatDark:0x9c8769,wall:0xe0d6c5,panel:0x9a8467,floor:0x716454,carpet:0xaaa08e,trim:0xc7a36f,light:0xffe7bf},
   ocean:{seat:0x3d5867,seatDark:0x293e4a,wall:0xc0c3bb,panel:0x59625f,floor:0x39454a,carpet:0x4b5b61,trim:0xa99a7d,light:0xd4eaff}
 };
-let segment='widebody', aircraft=AIRCRAFT[0], cabinGroup=null, furnitureGroup=null, exteriorGroup=null, renderer, scene, camera, controls, renderFailed=false, selectedFurniture=null, draggingFurniture=false, dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0), raycaster=new THREE.Raycaster(), pointerNdc=new THREE.Vector2(), cabinLight=null, renderStyle='render', cameraView='interior';
+let segment='widebody', aircraft=AIRCRAFT[0], cabinGroup=null, furnitureGroup=null, exteriorGroup=null, renderer, scene, camera, controls, renderFailed=false, selectedFurniture=null, draggingFurniture=false, dragPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0), raycaster=new THREE.Raycaster(), pointerNdc=new THREE.Vector2(), cabinLight=null, renderStyle='render', cameraView='interior', layoutMode=true, layoutFixedView='top';
 
 function initRenderer(){
   try{
@@ -164,6 +164,26 @@ function toggleCameraView(){cameraView=cameraView==='plan'?'interior':'plan';app
 function setupViewModes(){
  document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>{cameraView=b.dataset.view;applyViewMode();}));
  document.querySelectorAll('.style-btn').forEach(b=>b.addEventListener('click',()=>{renderStyle=b.dataset.style;applyViewMode();}));
+ document.querySelectorAll('.layout-view-btn').forEach(b=>b.addEventListener('click',()=>{layoutFixedView=b.dataset.layoutView;applyLayoutCamera();}));
+ $('confirmLayout').addEventListener('click',()=>{layoutMode=false;controls.enableRotate=true;controls.enabled=true;$('layoutModePanel').classList.remove('is-editing');$('cameraModeLabel').textContent='FREE ORBIT · '+cameraView.toUpperCase();document.querySelectorAll('.layout-view-btn').forEach(b=>b.classList.remove('active'));});
+}
+function applyLayoutCamera(){
+ if(!camera||!controls||!aircraft||cameraView==='exterior')return;
+ const {width,length,height}=cabinDimensions(),target=new THREE.Vector3(0,height*.48,0);
+ const distance=Math.max(length,width)*1.35+5;
+ const positions={
+  top:new THREE.Vector3(0,distance,0.001),
+  bottom:new THREE.Vector3(0,-distance,0.001),
+  left:new THREE.Vector3(-distance,0,0),
+  right:new THREE.Vector3(distance,0,0)
+ };
+ camera.position.copy(target).add(positions[layoutFixedView]||positions.top);
+ camera.up.set(0,1,0);
+ if(layoutFixedView==='bottom')camera.up.set(0,0,-1);
+ if(layoutFixedView==='left'||layoutFixedView==='right')camera.up.set(0,1,0);
+ controls.target.copy(target);controls.enableRotate=false;controls.enablePan=true;controls.enableZoom=true;controls.update();
+ document.querySelectorAll('.layout-view-btn').forEach(b=>b.classList.toggle('active',b.dataset.layoutView===layoutFixedView));
+ $('cameraModeLabel').textContent='FIXED '+layoutFixedView.toUpperCase()+' · DESIGN MODE';
 }
 function applyViewMode(){
  if(!camera||!controls||!aircraft)return;
@@ -171,7 +191,7 @@ function applyViewMode(){
  document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===cameraView));
  document.querySelectorAll('.style-btn').forEach(b=>b.classList.toggle('active',b.dataset.style===renderStyle));
  if(cameraView==='exterior'){
-   createExterior();cabinGroup.visible=false;furnitureGroup.visible=false;exteriorGroup.visible=true;
+   createExterior();cabinGroup.visible=false;furnitureGroup.visible=false;exteriorGroup.visible=true;layoutMode=false;controls.enableRotate=true;$('layoutModePanel').classList.remove('is-editing');
    camera.position.set(aircraft.wingspan*.9,aircraft.length*.58,aircraft.length*.75);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.48;
    $('cameraModeLabel').textContent='EXTERIOR VIEW';
  }else{
@@ -181,6 +201,7 @@ function applyViewMode(){
    else{camera.position.set(.12,height*.82,length*.47);controls.target.set(0,height*.48,-length*.03);controls.maxPolarAngle=Math.PI*.88;$('cameraModeLabel').textContent='INTERIOR VIEW';}
  }
  controls.update();
+ if(layoutMode&&cameraView!=='exterior'){ $('layoutModePanel').classList.add('is-editing');applyLayoutCamera();}else{$('layoutModePanel').classList.remove('is-editing');controls.enableRotate=true;}
  viewport.classList.toggle('blueprint-mode',renderStyle==='blueprint');
  scene.background=new THREE.Color(renderStyle==='blueprint'?0x082a43:0x1b211e);
  scene.fog.color.set(renderStyle==='blueprint'?0x082a43:0x1b211e);
@@ -224,7 +245,7 @@ seatRows.addEventListener('input',()=>{updateSeatCount();buildCabin(false);});
 ['moduleGalley','moduleDining','modulePartition'].forEach(id=>$(id).addEventListener('change',()=>buildCabin(false)));
 
 function addFurnitureObject(type,position={x:0,y:0,z:0},rotation=0){
- if(cameraView!=='interior'){cameraView='interior';applyViewMode();}
+ if(cameraView!=='interior'){cameraView='interior';applyViewMode();}if(!layoutMode){layoutMode=true;layoutFixedView='top';applyViewMode();}
  const d=cabinDimensions(),p=PALETTES[finishSelect.value]||PALETTES.ivory,g=new THREE.Group();g.userData={furniture:true,type};
  const leather=mat(parseInt($('leatherColor').value.slice(1),16),.78),wood=mat(0x8b7254,.34,.22),metal=mat(0x77766f,.3,.72),w=Math.min(d.width*.42,1.55);
  if(type==='sofa'||type==='armchair'){
@@ -288,7 +309,7 @@ function setupFurniturePointer(){
   const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);const p=new THREE.Vector3();
   if(raycaster.ray.intersectPlane(dragPlane,p)){const desired={x:p.x,y:0,z:p.z};const ok=placeFurnitureSafely(selectedFurniture,desired);$('selectionStatus').textContent=ok?'자동 정렬됨 · 충돌 없음':'이동 불가 · 벽 또는 다른 가구와 충돌';}
  });
- const stop=()=>{draggingFurniture=false;controls.enabled=true;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+ const stop=()=>{draggingFurniture=false;controls.enabled=true;controls.enableRotate=!layoutMode;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
  canvas.addEventListener('dblclick',e=>{if(cameraView!=='interior')return;const rect=canvas.getBoundingClientRect();pointerNdc.set(((e.clientX-rect.left)/rect.width)*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointerNdc,camera);const hit=raycaster.intersectObjects(furnitureGroup.children,true)[0];if(hit){let n=hit.object;while(n.parent&&n.parent!==furnitureGroup)n=n.parent;if(n.parent===furnitureGroup)selectFurniture(n);}});
 }
 function setupMaterialControls(){
