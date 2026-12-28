@@ -162,7 +162,7 @@ function resetCamera(){
 }
 function toggleCameraView(){cameraView=cameraView==='plan'?'interior':'plan';applyViewMode();}
 function setupViewModes(){
- document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>{cameraView=b.dataset.view;applyViewMode();}));
+ document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>{cameraView=b.dataset.view;if(cameraView!=='exterior'){layoutMode=true;layoutFixedView='top';}applyViewMode();}));
  document.querySelectorAll('.style-btn').forEach(b=>b.addEventListener('click',()=>{renderStyle=b.dataset.style;applyViewMode();}));
  document.querySelectorAll('.layout-view-btn').forEach(b=>b.addEventListener('click',()=>{layoutFixedView=b.dataset.layoutView;applyLayoutCamera();}));
  $('confirmLayout').addEventListener('click',()=>{layoutMode=false;controls.enableRotate=true;controls.enabled=true;$('layoutModePanel').classList.remove('is-editing');$('cameraModeLabel').textContent='FREE ORBIT · '+cameraView.toUpperCase();document.querySelectorAll('.layout-view-btn').forEach(b=>b.classList.remove('active'));});
